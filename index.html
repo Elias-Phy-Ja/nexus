@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUS · Lagezentrum</title>
+<meta name="description" content="Persönliches Live-Lagezentrum: Wetter, Märkte, Weltgeschehen und Tech in Echtzeit.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0B0E14; --panel:#141922; --panel-2:#10141C; --line:#1F2630;
+  --line-2:#2A3340; --txt:#E6EAF0; --muted:#7C8896; --dim:#4D5765;
+  --signal:#3DDC97; --signal-dim:#1c5a43; --amber:#F5A623; --red:#E5484D;
+  --blue:#5B9DFF;
+  --display:'Space Grotesk',sans-serif; --mono:'JetBrains Mono',monospace; --body:'Inter',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--txt);font-family:var(--body);line-height:1.5;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(1200px 600px at 80% -10%,rgba(61,220,151,.06),transparent 60%),
+             radial-gradient(900px 500px at 0% 100%,rgba(91,157,255,.05),transparent 60%);}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+
+/* ---------- TICKER ---------- */
+.ticker{position:sticky;top:0;z-index:50;background:rgba(11,14,20,.92);
+  backdrop-filter:blur(12px);border-bottom:1px solid var(--line);
+  display:flex;align-items:center;height:38px}
+.ticker-label{flex:none;display:flex;align-items:center;gap:7px;padding:0 16px;height:100%;
+  background:var(--signal);color:#06120c;font-family:var(--mono);font-weight:700;
+  font-size:11px;letter-spacing:.08em;text-transform:uppercase;
+  position:relative;z-index:2;box-shadow:6px 0 12px rgba(11,14,20,.9)}
+.ticker-mask{flex:1;overflow:hidden;height:100%;display:flex;align-items:center;min-width:0}
+.ticker-label .dot{width:7px;height:7px;border-radius:50%;background:#06120c;animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+.ticker-track{display:flex;white-space:nowrap;will-change:transform;animation:scroll 80s linear infinite}
+.ticker-mask:hover .ticker-track{animation-play-state:paused}
+@keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.ticker-item{font-family:var(--mono);font-size:12.5px;color:var(--muted);padding:0 26px;
+  display:inline-flex;align-items:center;gap:10px;transition:color .15s}
+.ticker-item:hover{color:var(--txt)}
+.ticker-item:hover b{color:var(--signal)}
+.ticker-item b{color:var(--txt);font-weight:500;transition:color .15s}
+.ticker-item::before{content:"";width:4px;height:4px;border-radius:50%;background:var(--dim);flex:none}
+
+/* ---------- HEADER ---------- */
+header{max-width:1320px;margin:0 auto;padding:30px 24px 8px;display:flex;
+  justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:16px;position:relative;z-index:1}
+.brand h1{font-family:var(--display);font-weight:700;font-size:30px;letter-spacing:-.02em;line-height:1}
+.brand h1 span{color:var(--signal)}
+.brand p{color:var(--muted);font-size:13px;margin-top:5px;font-family:var(--mono)}
+.clock{text-align:right;font-family:var(--mono)}
+.clock .time{font-size:30px;font-weight:700;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.clock .date{color:var(--muted);font-size:12px;margin-top:3px;text-transform:uppercase;letter-spacing:.08em}
+
+/* ---------- NAV ---------- */
+nav{max-width:1320px;margin:18px auto 0;padding:0 24px;display:flex;gap:6px;
+  position:relative;z-index:1;flex-wrap:wrap}
+.tab{font-family:var(--mono);font-size:12px;letter-spacing:.05em;text-transform:uppercase;
+  color:var(--muted);padding:9px 16px;border:1px solid var(--line);border-radius:8px;
+  transition:.18s;display:flex;align-items:center;gap:7px}
+.tab:hover{border-color:var(--line-2);color:var(--txt)}
+.tab.active{background:var(--signal);color:#06120c;border-color:var(--signal);font-weight:700}
+.tab .num{opacity:.55;font-size:10px}
+
+/* ---------- LAYOUT ---------- */
+main{max-width:1320px;margin:0 auto;padding:22px 24px 80px;position:relative;z-index:1}
+.view{display:none;animation:fade .4s ease}
+.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.grid{display:grid;gap:16px}
+.g-dash{grid-template-columns:1.4fr 1fr 1fr}
+@media(max-width:1000px){.g-dash{grid-template-columns:1fr 1fr}}
+@media(max-width:680px){.g-dash{grid-template-columns:1fr}}
+
+.panel{background:linear-gradient(180deg,var(--panel),var(--panel-2));
+  border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative}
+.panel-head{display:flex;justify-content:space-between;align-items:center;
+  padding:13px 16px;border-bottom:1px solid var(--line)}
+.panel-head h2{font-family:var(--mono);font-size:11px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--muted);font-weight:500;display:flex;align-items:center;gap:8px}
+.panel-head .live{font-family:var(--mono);font-size:10px;color:var(--signal);
+  display:flex;align-items:center;gap:6px;letter-spacing:.06em}
+.panel-head .live .dot{width:6px;height:6px;border-radius:50%;background:var(--signal);
+  box-shadow:0 0 8px var(--signal);animation:pulse 1.6s infinite}
+.panel-body{padding:16px}
+.expand{font-family:var(--mono);font-size:10px;color:var(--dim);letter-spacing:.05em;
+  border:1px solid var(--line);border-radius:6px;padding:4px 9px;transition:.15s}
+.expand:hover{color:var(--signal);border-color:var(--signal-dim)}
+
+/* span helpers */
+.span-tall{grid-row:span 2}
+@media(max-width:680px){.span-tall{grid-row:auto}}
+
+/* ---------- BRIEFING (Lagebericht) ---------- */
+.briefing{background:linear-gradient(120deg,var(--panel),var(--panel-2));
+  border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin-bottom:16px;
+  position:relative;overflow:hidden}
+.briefing::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;
+  background:linear-gradient(180deg,var(--signal),var(--blue))}
+.briefing-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.briefing-head .badge{font-family:var(--mono);font-size:10px;letter-spacing:.1em;
+  text-transform:uppercase;color:#06120c;background:var(--signal);
+  padding:4px 10px;border-radius:6px;font-weight:700}
+.briefing-head h2{font-family:var(--display);font-size:17px;font-weight:600}
+.briefing-head .stamp{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--dim)}
+.briefing-text{font-size:14.5px;line-height:1.65;color:var(--txt)}
+.briefing-text b{color:var(--signal);font-weight:600}
+.briefing-text .warn{color:var(--amber);font-weight:600}
+.briefing-text .crit{color:var(--red);font-weight:600}
+.briefing-text .typing::after{content:"▋";color:var(--signal);animation:caret .8s step-end infinite}
+@keyframes caret{50%{opacity:0}}
+.briefing-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.bchip{font-family:var(--mono);font-size:11px;color:var(--muted);
+  background:var(--panel-2);border:1px solid var(--line);border-radius:20px;
+  padding:6px 13px;display:inline-flex;align-items:center;gap:7px;cursor:pointer;transition:.15s}
+.bchip:hover{border-color:var(--signal-dim);color:var(--txt)}
+.bchip .ic{font-size:13px}
+.bchip b{color:var(--txt);font-weight:600}
+
+/* ---------- WEATHER (signature) ---------- */
+.wx{position:relative;min-height:340px;display:flex;flex-direction:column}
+.wx-scene{position:relative;height:200px;border-radius:10px;overflow:hidden;
+  background:linear-gradient(180deg,#1b2333,#0e1521);margin-bottom:16px;flex:none}
+.wx-scene canvas{position:absolute;inset:0;width:100%;height:100%}
+.wx-readout{position:absolute;left:18px;bottom:16px;z-index:3}
+.wx-temp{font-family:var(--display);font-size:58px;font-weight:700;line-height:.9;
+  font-variant-numeric:tabular-nums}
+.wx-temp sup{font-size:22px;color:var(--muted);vertical-align:super;font-weight:500}
+.wx-desc{font-family:var(--mono);font-size:12px;color:var(--txt);margin-top:6px;letter-spacing:.04em}
+.wx-loc{position:absolute;right:18px;top:16px;z-index:3;text-align:right;
+  font-family:var(--mono);font-size:11px;color:var(--muted)}
+.wx-loc b{display:block;color:var(--txt);font-size:13px;margin-bottom:2px}
+.wx-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.wx-stat{background:var(--panel-2);border:1px solid var(--line);border-radius:9px;padding:11px 12px}
+.wx-stat .k{font-family:var(--mono);font-size:9.5px;color:var(--dim);text-transform:uppercase;
+  letter-spacing:.08em;margin-bottom:5px}
+.wx-stat .v{font-family:var(--mono);font-size:17px;font-weight:700;color:var(--txt);
+  font-variant-numeric:tabular-nums}
+.wx-stat .v small{font-size:11px;color:var(--muted);font-weight:400}
+.wx-hourly{display:flex;gap:8px;margin-top:14px;overflow-x:auto;padding-bottom:4px}
+.wx-hr{flex:none;text-align:center;background:var(--panel-2);border:1px solid var(--line);
+  border-radius:9px;padding:10px 12px;min-width:62px}
+.wx-hr .h{font-family:var(--mono);font-size:10px;color:var(--muted)}
+.wx-hr .i{font-size:18px;margin:6px 0}
+.wx-hr .t{font-family:var(--mono);font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+
+/* ---------- MARKETS ---------- */
+.mkt-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.mkt-row:last-child{border-bottom:none}
+.mkt-ico{width:30px;height:30px;border-radius:50%;flex:none;background:var(--panel-2);
+  display:flex;align-items:center;justify-content:center;font-family:var(--mono);
+  font-size:11px;font-weight:700;overflow:hidden}
+.mkt-ico img{width:100%;height:100%;object-fit:cover}
+.mkt-name{flex:1;min-width:0}
+.mkt-name b{display:block;font-size:13.5px;font-weight:600}
+.mkt-name span{font-family:var(--mono);font-size:10.5px;color:var(--dim);text-transform:uppercase}
+.mkt-spark{width:80px;height:32px;flex:none}
+.mkt-px{text-align:right;flex:none;min-width:96px}
+.mkt-px .p{font-family:var(--mono);font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.mkt-px .c{font-family:var(--mono);font-size:11px;font-variant-numeric:tabular-nums;margin-top:2px}
+.up{color:var(--signal)} .down{color:var(--red)}
+
+/* ---------- NEWS ---------- */
+.news-item{display:block;padding:13px 0;border-bottom:1px solid var(--line);transition:.15s}
+.news-item:last-child{border-bottom:none}
+.news-item:hover{padding-left:6px}
+.news-item .meta{font-family:var(--mono);font-size:10px;color:var(--dim);
+  text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px;display:flex;gap:10px}
+.news-item .meta .src{color:var(--signal)}
+.news-item h3{font-size:14px;font-weight:600;line-height:1.35;color:var(--txt);
+  transition:.15s}
+.news-item:hover h3{color:var(--signal)}
+.news-item .sub{font-size:12px;color:var(--muted);margin-top:5px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+/* ---------- TECH/SECURITY ---------- */
+.cve{padding:12px 0;border-bottom:1px solid var(--line)}
+.cve:last-child{border-bottom:none}
+.cve .top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.cve .id{font-family:var(--mono);font-size:11px;color:var(--blue);transition:.15s}
+.cve a.id:hover{color:var(--signal);text-decoration:underline}
+.cve .sev{font-family:var(--mono);font-size:9.5px;font-weight:700;padding:3px 8px;border-radius:5px;
+  text-transform:uppercase;letter-spacing:.05em}
+.sev-crit{background:rgba(229,72,77,.15);color:var(--red)}
+.sev-high{background:rgba(245,166,35,.15);color:var(--amber)}
+.sev-med{background:rgba(91,157,255,.13);color:var(--blue)}
+.cve p{font-size:12.5px;color:var(--muted);line-height:1.45;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+
+/* loading / states */
+.skel{height:14px;background:linear-gradient(90deg,var(--line),var(--line-2),var(--line));
+  background-size:200% 100%;animation:shimmer 1.4s infinite;border-radius:5px;margin:8px 0}
+@keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+.err{font-family:var(--mono);font-size:12px;color:var(--amber);padding:14px;
+  border:1px dashed var(--line-2);border-radius:8px;text-align:center}
+.err button{color:var(--signal);text-decoration:underline;margin-left:6px}
+
+/* per-panel scan loader */
+.loading{position:relative;min-height:80px}
+.loading::after{content:"";position:absolute;left:0;right:0;top:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--signal),transparent);
+  animation:scan 1.3s ease-in-out infinite}
+@keyframes scan{0%{transform:translateY(0);opacity:0}
+  20%{opacity:1}80%{opacity:1}100%{transform:translateY(120px);opacity:0}}
+.loader-dots{display:flex;gap:6px;justify-content:center;padding:24px 0}
+.loader-dots span{width:7px;height:7px;border-radius:50%;background:var(--signal);
+  animation:bounce 1.2s infinite}
+.loader-dots span:nth-child(2){animation-delay:.15s;background:var(--blue)}
+.loader-dots span:nth-child(3){animation-delay:.3s;background:var(--amber)}
+@keyframes bounce{0%,80%,100%{transform:scale(.5);opacity:.4}40%{transform:scale(1);opacity:1}}
+
+/* fade-in when panel data arrives */
+.reveal{animation:reveal .5s ease}
+@keyframes reveal{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* boot splash */
+#splash{position:fixed;inset:0;z-index:999;background:var(--bg);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;
+  transition:opacity .6s ease,visibility .6s}
+#splash.gone{opacity:0;visibility:hidden}
+.splash-logo{font-family:var(--display);font-weight:700;font-size:54px;letter-spacing:-.02em;
+  position:relative}
+.splash-logo span{color:var(--signal)}
+.splash-ring{position:absolute;inset:-28px;border:2px solid var(--line);border-radius:50%;
+  border-top-color:var(--signal);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.splash-status{font-family:var(--mono);font-size:12px;color:var(--muted);letter-spacing:.06em;
+  min-height:18px;text-align:center}
+.splash-status b{color:var(--signal)}
+.splash-bar{width:240px;height:3px;background:var(--line);border-radius:3px;overflow:hidden}
+.splash-bar i{display:block;height:100%;width:0;background:var(--signal);
+  box-shadow:0 0 10px var(--signal);transition:width .4s ease}
+
+/* ---------- DETAIL VIEWS ---------- */
+.detail-head{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+.back{font-family:var(--mono);font-size:12px;color:var(--muted);border:1px solid var(--line);
+  border-radius:8px;padding:8px 14px;transition:.15s}
+.back:hover{color:var(--signal);border-color:var(--signal-dim)}
+.detail-head h2{font-family:var(--display);font-size:24px;font-weight:700}
+.tool-bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+.tool-bar input,.tool-bar select{font-family:var(--mono);font-size:13px;background:var(--panel-2);
+  border:1px solid var(--line);border-radius:9px;padding:11px 14px;color:var(--txt);outline:none;transition:.15s}
+.tool-bar input{flex:1;min-width:200px}
+.tool-bar input:focus,.tool-bar select:focus{border-color:var(--signal-dim)}
+.tool-bar input::placeholder{color:var(--dim)}
+.geo-results{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}
+.geo-hit{display:flex;justify-content:space-between;align-items:center;gap:12px;
+  background:var(--panel-2);border:1px solid var(--line);border-radius:10px;
+  padding:12px 16px;cursor:pointer;transition:.15s;text-align:left;width:100%}
+.geo-hit:hover{border-color:var(--signal-dim);background:var(--panel)}
+.geo-hit b{font-size:14px;font-weight:600}
+.geo-hit span{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.geo-hit .pin{font-family:var(--mono);font-size:11px;color:var(--signal)}
+.btn{font-family:var(--mono);font-size:12px;letter-spacing:.04em;background:var(--signal);
+  color:#06120c;font-weight:700;border-radius:9px;padding:11px 20px;transition:.15s}
+.btn:hover{filter:brightness(1.08)}
+.chart-box{position:relative;height:300px;width:100%}
+.chart-box canvas{position:absolute;inset:0}
+.coin-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
+@media(max-width:680px){.coin-stats{grid-template-columns:repeat(2,1fr)}}
+.coin-stat{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:14px}
+.coin-stat .k{font-family:var(--mono);font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+.coin-stat .v{font-family:var(--mono);font-size:18px;font-weight:700;margin-top:6px;font-variant-numeric:tabular-nums}
+
+footer{max-width:1320px;margin:0 auto;padding:24px;border-top:1px solid var(--line);
+  font-family:var(--mono);font-size:11px;color:var(--dim);display:flex;
+  justify-content:space-between;flex-wrap:wrap;gap:10px;position:relative;z-index:1}
+footer a{color:var(--muted)}
+footer a:hover{color:var(--signal)}
+
+@media(prefers-reduced-motion:reduce){
+  *{animation-duration:.001ms!important;animation-iteration-count:1!important}
+  .ticker-track{animation:none}
+}
+</style>
+</head>
+<body>
+
+<!-- BOOT SPLASH -->
+<div id="splash">
+  <div class="splash-logo">NE<span>X</span>US<div class="splash-ring"></div></div>
+  <div class="splash-bar"><i id="splashBar"></i></div>
+  <div class="splash-status" id="splashStatus">Initialisiere…</div>
+</div>
+
+<!-- LIVE TICKER -->
+<div class="ticker">
+  <div class="ticker-label"><span class="dot"></span>Live</div>
+  <div class="ticker-mask"><div class="ticker-track" id="ticker"><span class="ticker-item">Lade Schlagzeilen…</span></div></div>
+</div>
+
+<header>
+  <div class="brand">
+    <h1>NE<span>X</span>US</h1>
+    <p>Persönliches Lagezentrum</p>
+  </div>
+  <div class="clock">
+    <div class="time" id="clock">--:--:--</div>
+    <div class="date" id="date">—</div>
+  </div>
+</header>
+
+<nav>
+  <button class="tab active" data-view="dash"><span class="num">00</span> Übersicht</button>
+  <button class="tab" data-view="weather"><span class="num">01</span> Wetter</button>
+  <button class="tab" data-view="markets"><span class="num">02</span> Märkte</button>
+  <button class="tab" data-view="news"><span class="num">03</span> Weltgeschehen</button>
+  <button class="tab" data-view="tech"><span class="num">04</span> Tech &amp; Security</button>
+</nav>
+
+<main>
+  <!-- ============ DASHBOARD ============ -->
+  <section class="view active" id="view-dash">
+    <div class="briefing">
+      <div class="briefing-head">
+        <span class="badge">Lagebericht</span>
+        <h2>Stand der Dinge</h2>
+        <span class="stamp" id="briefStamp">—</span>
+      </div>
+      <div class="briefing-text" id="briefText">
+        <span class="typing">Werte alle Quellen aus</span>
+      </div>
+      <div class="briefing-chips" id="briefChips"></div>
+    </div>
+    <div class="grid g-dash">
+      <!-- WEATHER (signature) -->
+      <div class="panel span-tall">
+        <div class="panel-head">
+          <h2>◷ Wetter · Fahrwangen</h2>
+          <span class="live"><span class="dot"></span>Open-Meteo</span>
+        </div>
+        <div class="panel-body wx">
+          <div class="wx-scene">
+            <canvas id="wxCanvas"></canvas>
+            <div class="wx-loc"><b id="wxCity">Fahrwangen</b><span id="wxCoord">47.31°N 8.22°E</span></div>
+            <div class="wx-readout">
+              <div class="wx-temp" id="wxTemp">--<sup>°C</sup></div>
+              <div class="wx-desc" id="wxDesc">lade…</div>
+            </div>
+          </div>
+          <div class="wx-stats">
+            <div class="wx-stat"><div class="k">Gefühlt</div><div class="v" id="wxFeels">--°</div></div>
+            <div class="wx-stat"><div class="k">Wind</div><div class="v" id="wxWind">-- <small>km/h</small></div></div>
+            <div class="wx-stat"><div class="k">Luftf.</div><div class="v" id="wxHum">--<small>%</small></div></div>
+            <div class="wx-stat"><div class="k">Regen</div><div class="v" id="wxRain">--<small>%</small></div></div>
+          </div>
+          <div class="wx-hourly" id="wxHourly"></div>
+        </div>
+      </div>
+
+      <!-- MARKETS -->
+      <div class="panel">
+        <div class="panel-head">
+          <h2>◈ Märkte · Krypto</h2>
+          <button class="expand" data-view="markets">Vertiefen →</button>
+        </div>
+        <div class="panel-body" id="mktList">
+          <div class="loading"><div class="loader-dots"><span></span><span></span><span></span></div></div>
+        </div>
+      </div>
+
+      <!-- NEWS -->
+      <div class="panel">
+        <div class="panel-head">
+          <h2>⊹ Weltgeschehen</h2>
+          <button class="expand" data-view="news">Vertiefen →</button>
+        </div>
+        <div class="panel-body" id="newsList">
+          <div class="loading"><div class="loader-dots"><span></span><span></span><span></span></div></div>
+        </div>
+      </div>
+
+      <!-- TECH -->
+      <div class="panel">
+        <div class="panel-head">
+          <h2>⚇ Tech &amp; Security</h2>
+          <button class="expand" data-view="tech">Vertiefen →</button>
+        </div>
+        <div class="panel-body" id="techList">
+          <div class="loading"><div class="loader-dots"><span></span><span></span><span></span></div></div>
+        </div>
+      </div>
+
+      <!-- CVE feed -->
+      <div class="panel">
+        <div class="panel-head">
+          <h2>⚠ Schwachstellen · CVE</h2>
+          <button class="expand" data-view="tech">Vertiefen →</button>
+        </div>
+        <div class="panel-body" id="cveList">
+          <div class="loading"><div class="loader-dots"><span></span><span></span><span></span></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ WEATHER DETAIL ============ -->
+  <section class="view" id="view-weather">
+    <div class="detail-head">
+      <button class="back" data-view="dash">← Zurück</button>
+      <h2>Wetter &amp; Klima</h2>
+    </div>
+    <div class="tool-bar">
+      <input id="wxSearch" placeholder="Ort suchen (z.B. Fahrwangen, Zürich, Tokyo)…">
+      <button class="btn" id="wxSearchBtn">Suchen</button>
+    </div>
+    <div class="geo-results" id="geoResults"></div>
+    <div class="grid" style="grid-template-columns:1fr 1fr;gap:16px" id="wxDetailGrid">
+      <div class="panel"><div class="panel-head"><h2>7-Tage Verlauf</h2></div>
+        <div class="panel-body"><div class="chart-box"><canvas id="wxWeekChart"></canvas></div></div></div>
+      <div class="panel"><div class="panel-head"><h2>Heute · stündlich</h2></div>
+        <div class="panel-body"><div class="chart-box"><canvas id="wxDayChart"></canvas></div></div></div>
+    </div>
+  </section>
+
+  <!-- ============ MARKETS DETAIL ============ -->
+  <section class="view" id="view-markets">
+    <div class="detail-head">
+      <button class="back" data-view="dash">← Zurück</button>
+      <h2>Märkte · Krypto</h2>
+    </div>
+    <div class="tool-bar">
+      <select id="coinSelect"></select>
+      <select id="rangeSelect">
+        <option value="1">24 Stunden</option>
+        <option value="7" selected>7 Tage</option>
+        <option value="30">30 Tage</option>
+        <option value="365">1 Jahr</option>
+      </select>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2 id="coinTitle">—</h2><span class="live"><span class="dot"></span>CoinGecko</span></div>
+      <div class="panel-body">
+        <div class="chart-box"><canvas id="coinChart"></canvas></div>
+        <div class="coin-stats" id="coinStats"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ NEWS DETAIL ============ -->
+  <section class="view" id="view-news">
+    <div class="detail-head">
+      <button class="back" data-view="dash">← Zurück</button>
+      <h2>Weltgeschehen</h2>
+    </div>
+    <div class="tool-bar">
+      <input id="newsSearch" placeholder="Stichwort suchen (z.B. KI, Schweiz, Klima)…">
+      <button class="btn" id="newsSearchBtn">Suchen</button>
+    </div>
+    <div class="panel"><div class="panel-body" id="newsFull">
+          <div class="loading"><div class="loader-dots"><span></span><span></span><span></span></div></div>
+    </div></div>
+  </section>
+
+  <!-- ============ TECH DETAIL ============ -->
+  <section class="view" id="view-tech">
+    <div class="detail-head">
+      <button class="back" data-view="dash">← Zurück</button>
+      <h2>Tech &amp; Security</h2>
+    </div>
+    <div class="grid" style="grid-template-columns:1fr 1fr;gap:16px">
+      <div class="panel"><div class="panel-head"><h2>Hacker News · Top</h2>
+        <span class="live"><span class="dot"></span>HN API</span></div>
+        <div class="panel-body" id="techFull"></div></div>
+      <div class="panel"><div class="panel-head"><h2>Neueste CVEs</h2>
+        <span class="live"><span class="dot"></span>CVE.org</span></div>
+        <div class="panel-body" id="cveFull"></div></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>NEXUS · gebaut mit öffentlichen, schlüsselfreien APIs</span>
+  <span>Open-Meteo · CoinGecko · Hacker News · CVE Program</span>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
